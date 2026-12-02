@@ -33,28 +33,28 @@ export class ApiConnection extends Cmp<HTMLDivElement, HTMLFormElement> {
     this.tokenInputElement.value = process.env.admin_api_key || '';
     this.urlInputElement.value = process.env.dv_base_uri || '';
 
+    ipcRenderer.on('TEST_CONN_TRY', (event: IpcRendererEvent) => {
+      (document.getElementById(
+        'test_result'
+      ) as HTMLDivElement).innerHTML = '<div class="spinner-border text-secondary"></div>';
+    });
+
     ipcRenderer.on('TEST_CONN_SUCCESS', (event: IpcRendererEvent) => {
       (document.getElementById(
         'test_result'
-      ) as HTMLDivElement).innerHTML = '<i class="bi bi-check2-circle text-secondary"></i>';
+      ) as HTMLDivElement).innerHTML = '<i class="bi bi-check2-circle text-success"></i>';
+      (document.getElementById(
+        'save'
+      ) as HTMLButtonElement).disabled = false;
     });
 
     ipcRenderer.on('TEST_CONN_FAILED', (event: IpcRendererEvent) => {
       (document.getElementById(
         'test_result'
-      ) as HTMLDivElement).innerHTML = '<i class="bi bi-x-circle text-secondary"></i>';
-    });
-
-    ipcRenderer.on('SAVE_SETTINGS_SUCCESS', (event: IpcRendererEvent) => {
+      ) as HTMLDivElement).innerHTML = '<i class="bi bi-x-circle text-danger"></i>';
       (document.getElementById(
-        'save_result'
-      ) as HTMLDivElement).innerHTML = '<i class="bi bi-check2-circle text-secondary"></i>';
-    });
-
-    ipcRenderer.on('SAVE_SETTINGS_FAILED', (event: IpcRendererEvent) => {
-      (document.getElementById(
-        'save_result'
-      ) as HTMLDivElement).innerHTML = '<i class="bi bi-x-circle text-secondary"></i>';
+        'save'
+      ) as HTMLButtonElement).disabled = true;
     });
   }
 

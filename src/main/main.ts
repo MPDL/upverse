@@ -26,7 +26,6 @@ function createMainWindow() {
       nodeIntegration: true,
       preload: path.join(__dirname, "..", "index-renderer", "preload.js")
     },
-    // resizable: false,
     center: true,
     maximizable: true,
     icon: path.join(__dirname, "..", "..", "..", "assets", "favicons", "favicon.png")
@@ -47,8 +46,9 @@ function createSettingsWindow() {
   settingsWindow = new BrowserWindow({
     width: 800,
     height: 360,
-    // resizable: false,
     title: "Settings",
+    parent: mainWindow, 
+    modal: true, 
     webPreferences: {
       webSecurity: true,      
       nodeIntegration: true,
@@ -109,7 +109,7 @@ function alert(message: string) {
     message: message,
   };
   if (mainWindow) {
-    dialog.showMessageBox(mainWindow, options);
+    dialog.showMessageBoxSync(mainWindow, options);
   }
 }
 
@@ -166,6 +166,7 @@ ipcMain.on('DO_TEST_CONN', async (event: IpcMainEvent, givenSettings: string[]) 
       process.env.admin_api_key = givenSettings[0];
       process.env.dv_base_uri = givenSettings[1];
 
+      event.reply('TEST_CONN_TRY');
       await doConnection().then( async (user: UserInfo) => {
         event.reply('TEST_CONN_SUCCESS');
         mainWindow.webContents.send('CONN_SUCCESS', user.getAuthor(), process.env.dv_base_uri);
@@ -175,6 +176,7 @@ ipcMain.on('DO_TEST_CONN', async (event: IpcMainEvent, givenSettings: string[]) 
         const errMsg = error instanceof Error ? error.message : String(error);
         alert(errMsg);
       });
+
     } else throw new Error('Please, check Settings');
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
@@ -182,19 +184,28 @@ ipcMain.on('DO_TEST_CONN', async (event: IpcMainEvent, givenSettings: string[]) 
   }
 })
 
-ipcMain.on('DO_SAVE_SETTINGS', (event: IpcMainEvent, givenSettings: string[]) => {
+ipcMain.on('DO_SAVE_SETTINGS', async(event: IpcMainEvent, givenSettings: string[]) => {
   try {
     if (givenSettings != null && givenSettings.length == 2) {
       process.env.admin_api_key = givenSettings[0];
       process.env.dv_base_uri = givenSettings[1];
-      if (Settings.save()) {
-        event.reply('SAVE_SETTINGS_SUCCESS');
-        alert('Settings successfully saved to disk');
 
-      } else {
-        event.reply('SAVE_SETTINGS_FAILED');
-        alert('Error saving settings ');
-      }
+      event.reply('TEST_CONN_TRY');
+      await doConnection().then( async (user: UserInfo) => {
+        if (Settings.save()) {
+          event.reply('TEST_CONN_SUCCESS');
+          alert('Settings successfully saved to disk');
+          mainWindow.webContents.send('CONN_SUCCESS', user.getAuthor(), process.env.dv_base_uri);
+          settingsWindow.close();
+        } 
+      }).catch(error => {
+        event.reply('TEST_CONN_FAILED');
+        Settings.loadSettings();
+        log.error(error);
+        const errMsg = error instanceof Error ? error.message : String(error);
+        alert(errMsg);
+      });
+
     } else throw new Error('Please, enter values');
   } catch (error) {
     alert('Upverse Settings');
