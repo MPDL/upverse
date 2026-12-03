@@ -60,6 +60,7 @@ export const getMyDatasetsPage = (selectedPageNumber: number) => {
                 ['role_ids', '6'],
                 ['role_ids', '7'],
                 ['role_ids', '8'],
+                ['role_ids', '9'],
                 ['role_ids', '10'],
                 ['dvobject_types', 'Dataset'],
                 ['published_states', 'Unpublished'],
